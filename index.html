@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ДНЕВНИК // OS</title>
+  <link id="manifest-link" rel="manifest" />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #0d0d0d;
+      --border: rgba(255, 255, 255, 0.22);
+      --text: #ffffff;
+      --muted: #888888;
+      --accent: #d71921;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      padding: 16px 16px 96px;
+      min-height: 100vh;
+      user-select: none;
+    }
+    .dot { font-family: 'DotGothic16', monospace; letter-spacing: 0.05em; }
+
+    .status-pill {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 999px; padding: 10px 16px; margin-bottom: 20px; font-size: 13px;
+    }
+    .pulse {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 8px var(--accent); margin-right: 10px; display: inline-block;
+    }
+
+    .hero { margin-bottom: 20px; }
+    .clock { font-size: 48px; line-height: 1; margin-bottom: 6px; }
+    .sub { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+
+    .section-title {
+      font-size: 12px; color: var(--muted); text-transform: uppercase;
+      margin: 18px 0 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .add-btn {
+      background: #fff; color: #000; border: none; border-radius: 999px;
+      padding: 4px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 14px 16px; margin-bottom: 12px;
+    }
+
+    .bubbles { display: flex; flex-wrap: wrap; gap: 10px; }
+    .bubble {
+      border: 1px solid var(--border); background: #111;
+      border-radius: 999px; padding: 11px 16px; font-size: 13px; cursor: pointer;
+    }
+    .bubble:active { background: #fff; color: #000; }
+    .bubble span { color: var(--accent); font-weight: 600; margin-left: 6px; }
+
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .row:last-child { border-bottom: none; }
+    .grades-wrap { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .g-chip {
+      font-family: 'DotGothic16', monospace; font-size: 15px;
+      border: 1px solid var(--border); border-radius: 8px; padding: 2px 8px; cursor: pointer;
+    }
+    .avg-badge {
+      font-family: 'DotGothic16', monospace; font-size: 18px;
+      border: 1px solid #fff; border-radius: 10px; padding: 3px 10px;
+    }
+
+    .days-bar { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+    .day-btn {
+      flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 12px; padding: 8px 0; font-family: 'DotGothic16', monospace; cursor: pointer;
+    }
+    .day-btn.active { background: #fff; color: #000; border-color: #fff; }
+
+    .nav {
+      position: fixed; bottom: 16px; left: 16px; right: 16px;
+      background: rgba(15, 15, 15, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 999px;
+      display: flex; justify-content: space-around; padding: 12px; z-index: 10;
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted);
+      font-family: 'DotGothic16', monospace; font-size: 13px; cursor: pointer;
+    }
+    .nav button.active { color: var(--text); text-decoration: underline; text-underline-offset: 6px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.88);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 20;
+    }
+    .modal.open { display: flex; }
+    input, textarea, select {
+      width: 100%; background: #000; border: 1px solid var(--border); color: #fff;
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-family: inherit; font-size: 14px;
+    }
+    .btn-full {
+      width: 100%; padding: 11px; border-radius: 999px; border: 1px solid #fff;
+      background: #fff; color: #000; font-weight: 600; cursor: pointer; margin-top: 4px;
+    }
+    .btn-ghost {
+      width: 100%; padding: 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: transparent; color: var(--accent); font-weight: 600; cursor: pointer; margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="status-pill">
+    <div><span class="pulse"></span><span id="lesson-status">Синхронизация...</span></div>
+    <span class="dot" id="mini-timer">--:--</span>
+  </div>
+
+  <!-- ВКЛАДКА 1: ОБЗОР -->
+  <div id="tab-home" class="tab active">
+    <div class="hero">
+      <div class="clock dot" id="clock">00:00</div>
+      <div class="sub dot" id="date-str">ЗАГРУЗКА...</div>
+    </div>
+
+    <div class="section-title dot">
+      <span>АКТИВНОЕ ДЗ</span>
+      <button class="add-btn dot" onclick="openAddHw()">+ ДЗ</button>
+    </div>
+    <div class="bubbles" id="hw-bubbles"></div>
+
+    <div class="section-title dot"><span>УРОКИ НА СЕГОДНЯ</span></div>
+    <div class="card" id="today-schedule"></div>
+  </div>
+
+  <!-- ВКЛАДКА 2: РАСПИСАНИЕ -->
+  <div id="tab-sched" class="tab">
+    <div class="hero"><div class="clock dot" style="font-size:32px;">РАСПИСАНИЕ</div></div>
+    <div class="days-bar" id="days-bar"></div>
+    <div class="card" id="week-schedule"></div>
+    <button class="btn-ghost dot" onclick="editDayLessons()">ИЗМЕНИТЬ УРОКИ ДНЯ</button>
+  </div>
+
+  <!-- ВКЛАДКА 3: ОЦЕНКИ -->
+  <div id="tab-grades" class="tab">
+    <div class="hero" style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="clock dot" style="font-size:32px;">ОЦЕНКИ</div>
+      <button class="add-btn dot" onclick="openAddGrade()">+ ОЦЕНКА</button>
+    </div>
+    <div class="card" id="grades-list"></div>
+  </div>
+
+  <!-- МОДАЛКА ПРОСМОТРА ДЗ -->
+  <div class="modal" id="modal-view" onclick="closeModals()">
+    <div class="card" style="width:100%; max-width:360px;" onclick="event.stopPropagation()">
+      <div class="dot" id="mv-subj" style="font-size:20px; margin-bottom:8px;"></div>
+      <p id="mv-text" style="color:#ccc; line-height:1.5; margin-bottom:16px;"></p>
+      <button class="btn-full dot" onclick="doneHw()">ВЫПОЛНЕНО (УДАЛИТЬ)</button>
+      <button class="btn-ghost dot" style="color:#888;" onclick="closeModals()">ЗАКРЫТЬ</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ДОБАВЛЕНИЯ ДЗ -->
+  <div class="modal" id="modal-add-hw" onclick="closeModals()">
+    <div class="card" style="width:100%; max-width:360px;" onclick="event.stopPropagation()">
+      <div class="dot" style="font-size:18px; margin-bottom:12px;">НОВОЕ ЗАДАНИЕ</div>
+      <input id="in-hw-subj" placeholder="Предмет (напр. Алгебра)" />
+      <input id="in-hw-days" placeholder="Срок (напр. 1 дн или Завтра)" />
+      <textarea id="in-hw-task" rows="3" placeholder="Что задали..."></textarea>
+      <button class="btn-full dot" onclick="saveHw()">СОХРАНИТЬ</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ДОБАВЛЕНИЯ ОЦЕНКИ -->
+  <div class="modal" id="modal-add-grade" onclick="closeModals()">
+    <div class="card" style="width:100%; max-width:360px;" onclick="event.stopPropagation()">
+      <div class="dot" style="font-size:18px; margin-bottom:12px;">ДОБАВИТЬ ОЦЕНКУ</div>
+      <input id="in-g-subj" placeholder="Предмет (напр. Физика)" />
+      <select id="in-g-val">
+        <option value="5">5 (Отлично)</option>
+        <option value="4">4 (Хорошо)</option>
+        <option value="3">3 (Удовл.)</option>
+        <option value="2">2 (Неуд.)</option>
+      </select>
+      <button class="btn-full dot" onclick="saveGrade()">ДОБАВИТЬ</button>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="active" onclick="switchTab('home', this)">ОБЗОР</button>
+    <button onclick="switchTab('sched', this)">УРОКИ</button>
+    <button onclick="switchTab('grades', this)">ОЦЕНКИ</button>
+  </nav>
+
+  <script>
+    // Встроенный PWA-манифест и SVG-иконка в одном файле
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#000"/><circle cx="256" cy="256" r="180" fill="none" stroke="#fff" stroke-width="14" stroke-dasharray="18 14"/><circle cx="385" cy="135" r="24" fill="#d71921"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="monospace" font-size="130" font-weight="bold">OS</text></svg>`;
+    const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+    const manifest = {
+      name: 'Дневник OS', short_name: 'Дневник', start_url: location.href,
+      display: 'standalone', background_color: '#000000', theme_color: '#000000',
+      icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+    };
+    document.getElementById('manifest-link').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+
+    // Расписание звонков (можешь поменять под свою школу)
+    const BELLS = [
+      { num: 1, start: "08:30", end: "09:15" },
+      { num: 2, start: "09:25", end: "10:10" },
+      { num: 3, start: "10:30", end: "11:15" },
+      { num: 4, start: "11:35", end: "12:20" },
+      { num: 5, start: "12:35", end: "13:20" },
+      { num: 6, start: "13:30", end: "14:15" },
+      { num: 7, start: "14:25", end: "15:10" }
+    ];
+
+    const DEFAULT_STATE = {
+      lessons: {
+        1: ["Разговоры о важном", "Алгебра", "Русский язык", "Физика", "История", "Английский"],
+        2: ["Геометрия", "Литература", "Информатика", "Биология", "Химия", "Физкультура"],
+        3: ["Алгебра", "Русский язык", "География", "Обществознание", "Физика", "ОБЗР"],
+        4: ["Геометрия", "Английский", "История", "Химия", "Литература", "Информатика"],
+        5: ["Алгебра", "Русский язык", "Биология", "География", "Физкультура", "Труд"],
+        6: []
+      },
+      hw: [
+        { subj: "Русский", days: "1 дн", task: "Нажми на каплю, чтобы открыть или удалить задание. Добавляй свои через + ДЗ." },
+        { subj: "Алгебра", days: "2 дн", task: "Решить номера из учебника." }
+      ],
+      grades: {
+        "Алгебра": [5, 4, 5],
+        "Русский язык": [5, 5],
+        "Физика": [4, 5],
+        "Информатика": [5, 5, 5]
+      }
+    };
+
+    let state = JSON.parse(localStorage.getItem('nothing_diary_v1')) || DEFAULT_STATE;
+    let selectedDay = new Date().getDay() || 1;
+    if (selectedDay === 0) selectedDay = 1;
+    let currentHwIdx = null;
+
+    function saveState() {
+      localStorage.setItem('nothing_diary_v1', JSON.stringify(state));
+      renderAll();
+    }
+
+    function toMin(str) {
+      const [h, m] = str.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function updateStatus() {
+      const now = new Date();
+      const daysRu = ["ВОСКРЕСЕНЬЕ", "ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА", "СУББОТА"];
+      document.getElementById('clock').innerText = now.toTimeString().slice(0, 5);
+      document.getElementById('date-str').innerText = `${daysRu[now.getDay()]} // ${now.toLocaleDateString('ru-RU')}`;
+
+      const curMin = now.getHours() * 60 + now.getMinutes();
+      const todayList = state.lessons[now.getDay()] || [];
+      const statusEl = document.getElementById('lesson-status');
+      const timerEl = document.getElementById('mini-timer');
+
+      if (!todayList.length) {
+        statusEl.innerText = "Сегодня уроков нет";
+        timerEl.innerText = "CHILL";
+        return;
+      }
+
+      for (let i = 0; i < todayList.length; i++) {
+        const b = BELLS[i];
+        if (!b) break;
+        const s = toMin(b.start), e = toMin(b.end);
+        if (curMin >= s && curMin <= e) {
+          statusEl.innerText = `Идёт: ${todayList[i]}`;
+          timerEl.innerText = `${e - curMin} МИН`;
+          return;
+        }
+        if (curMin < s) {
+          statusEl.innerText = i === 0 ? `Скоро: ${todayList[0]}` : `Перемена → ${todayList[i]}`;
+          timerEl.innerText = `${s - curMin} МИН`;
+          return;
+        }
+      }
+      statusEl.innerText = "Уроки окончены";
+      timerEl.innerText = "DONE";
+    }
+
+    function renderAll() {
+      // Капли ДЗ
+      const hwBox = document.getElementById('hw-bubbles');
+      hwBox.innerHTML = state.hw.length
+        ? state.hw.map((h, i) => `<div class="bubble" onclick="viewHw(${i})">${h.subj}<span>• ${h.days}</span></div>`).join('')
+        : `<div style="color:#666;font-size:13px;">Заданий нет — можно отдыхать</div>`;
+
+      // Уроки на сегодня
+      const todayIdx = new Date().getDay();
+      const todayList = state.lessons[todayIdx] || [];
+      document.getElementById('today-schedule').innerHTML = todayList.length
+        ? todayList.map((name, i) => `
+            <div class="row">
+              <div><b>${i + 1}. ${name}</b></div>
+              <div class="dot" style="font-size:13px;color:#888;">${BELLS[i] ? BELLS[i].start + ' - ' + BELLS[i].end : ''}</div>
+            </div>`).join('')
+        : `<div style="color:#666;font-size:13px;">Выходной день</div>`;
+
+      // Вкладка расписания
+      const shortDays = ["", "ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"];
+      document.getElementById('days-bar').innerHTML = [1,2,3,4,5,6].map(d =>
+        `<button class="day-btn ${d === selectedDay ? 'active' : ''}" onclick="selectedDay=${d};renderAll()">${shortDays[d]}</button>`
+      ).join('');
+
+      const dayList = state.lessons[selectedDay] || [];
+      document.getElementById('week-schedule').innerHTML = dayList.length
+        ? dayList.map((name, i) => `
+            <div class="row">
+              <div><b>${i + 1}. ${name}</b></div>
+              <div class="dot" style="font-size:13px;color:#888;">${BELLS[i] ? BELLS[i].start : ''}</div>
+            </div>`).join('')
+        : `<div style="color:#666;font-size:13px;">Нет уроков</div>`;
+
+      // Оценки
+      const gBox = document.getElementById('grades-list');
+      const entries = Object.entries(state.grades);
+      gBox.innerHTML = entries.length ? entries.map(([subj, arr]) => {
+        const avg = (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2);
+        return `
+          <div class="row">
+            <div>
+              <b>${subj}</b>
+              <div class="grades-wrap">${arr.map((v, idx) => `<span class="g-chip" onclick="delGrade('${subj}', ${idx})">${v}</span>`).join('')}</div>
+            </div>
+            <div class="avg-badge">${avg}</div>
+          </div>`;
+      }).join('') : `<div style="color:#666;font-size:13px;">Нажми + ОЦЕНКА сверху</div>`;
+    }
+
+    function viewHw(i) {
+      currentHwIdx = i;
+      document.getElementById('mv-subj').innerText = state.hw[i].subj.toUpperCase();
+      document.getElementById('mv-text').innerText = state.hw[i].task;
+      document.getElementById('modal-view').classList.add('open');
+    }
+    function doneHw() {
+      if (currentHwIdx !== null) { state.hw.splice(currentHwIdx, 1); saveState(); }
+      closeModals();
+    }
+    function openAddHw() { document.getElementById('modal-add-hw').classList.add('open'); }
+    function saveHw() {
+      const subj = document.getElementById('in-hw-subj').value.trim();
+      const days = document.getElementById('in-hw-days').value.trim() || '1 дн';
+      const task = document.getElementById('in-hw-task').value.trim();
+      if (!subj || !task) return;
+      state.hw.push({ subj, days, task });
+      document.getElementById('in-hw-subj').value = '';
+      document.getElementById('in-hw-days').value = '';
+      document.getElementById('in-hw-task').value = '';
+      closeModals(); saveState();
+    }
+
+    function openAddGrade() { document.getElementById('modal-add-grade').classList.add('open'); }
+    function saveGrade() {
+      const subj = document.getElementById('in-g-subj').value.trim();
+      const val = Number(document.getElementById('in-g-val').value);
+      if (!subj) return;
+      if (!state.grades[subj]) state.grades[subj] = [];
+      state.grades[subj].push(val);
+      document.getElementById('in-g-subj').value = '';
+      closeModals(); saveState();
+    }
+    function delGrade(subj, idx) {
+      if (confirm(`Удалить оценку ${state.grades[subj][idx]} по предмету ${subj}?`)) {
+        state.grades[subj].splice(idx, 1);
+        if (!state.grades[subj].length) delete state.grades[subj];
+        saveState();
+      }
+    }
+
+    function editDayLessons() {
+      const cur = (state.lessons[selectedDay] || []).join(', ');
+      const res = prompt('Введи уроки через запятую:', cur);
+      if (res !== null) {
+        state.lessons[selectedDay] = res.split(',').map(s => s.trim()).filter(Boolean);
+        saveState();
+      }
+    }
+
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    renderAll();
+    updateStatus();
+    setInterval(updateStatus, 15000);
+  </script>
+</body>
+  </html>
+  
